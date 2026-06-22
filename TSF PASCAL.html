@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>El Principio de Pascal - Presentación Interactiva</title>
+    <!-- Importar fuentes elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;600;700&viewport=unique" rel="stylesheet">
+    
+    <style>
+        /* CSS RESET & VARIABLES */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-color: #f7f7fa;
+            --surface-color: #ffffff;
+            --text-main: #1e2022;
+            --text-muted: #62676d;
+            --accent-color: #2563eb;
+            --accent-light: #eff6ff;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --border-color: #e5e7eb;
+            
+            /* Typography Fluid scales with clamp */
+            --font-title: 'Cinzel', serif;
+            --font-subtitle: 'Plus Jakarta Sans', sans-serif;
+            --font-body: 'Lora', serif;
+            
+            --fs-h1: clamp(2rem, 4vw + 1rem, 3.5rem);
+            --fs-h2: clamp(1.5rem, 3vw + 0.8rem, 2.2rem);
+            --fs-h3: clamp(1.2rem, 2vw + 0.6rem, 1.6rem);
+            --fs-body: clamp(1rem, 1vw + 0.6rem, 1.15rem);
+            --fs-small: clamp(0.85rem, 0.5vw + 0.5rem, 0.95rem);
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        /* SPA PRESENTATION STRUCTURE */
+        .presentation-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+            padding: 40px 24px 60px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 10;
+        }
+
+        .slide-content {
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* GLOBAL UI ELEMENTS */
+        .progress-bar-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background-color: var(--border-color);
+            z-index: 100;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-color);
+            transition: width 0.3s ease;
+        }
+
+        .slide-counter {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-small);
+            color: var(--text-muted);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 4px 12px;
+            border-radius: 20px;
+            z-index: 100;
+            font-weight: 600;
+        }
+
+        .nav-hints {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-small);
+            color: var(--text-muted);
+            opacity: 0.6;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .nav-hints {
+                display: none;
+            }
+        }
+
+        /* TYPOGRAPHY & HEADINGS */
+        h1 {
+            font-family: var(--font-title);
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        h2 {
+            font-family: var(--font-subtitle);
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.3;
+            border-left: 4px solid var(--accent-color);
+            padding-left: 12px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            font-size: var(--fs-body);
+            line-height: 1.7;
+            color: var(--text-main);
+        }
+
+        .subtitle {
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-h3);
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: -12px;
+        }
+
+        /* FRAGMENTS SYSTEM */
+        .fragment {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform: translateY(10px);
+        }
+
+        .fragment.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* LAYOUTS & CONTAINERS */
+        .grid-2col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 32px;
+            align-items: center;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+        }
+
+        .card {
+            background: var(--surface-color);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        /* MATH DISPLAY WITH CSS */
+        .math-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: var(--accent-light);
+            border-radius: 12px;
+            width: fit-content;
+            min-width: 240px;
+        }
+
+        .math-expr {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            color: #1e3a8a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .math-fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 0 4px;
+        }
+
+        .math-numerator {
+            border-bottom: 2px solid #1e3a8a;
+            padding-bottom: 2px;
+            width: 100%;
+        }
+
+        .math-denominator {
+            padding-top: 2px;
+            width: 100%;
+        }
+
+        .math-sub {
+            font-size: 0.55em;
+            vertical-align: sub;
+            position: relative;
+            bottom: -0.2em;
+        }
+        
+        .math-sup {
+            font-size: 0.55em;
+            vertical-align: super;
+            position: relative;
+            top: -0.2em;
+        }
+
+        .math-legend {
+            margin-top: 12px;
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-small);
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* INTERACTIVE SIMULATORS */
+        .simulator-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            background: var(--surface-color);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            background: #fdfdfd;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            width: 100%;
+            height: auto;
+            background-color: #ffffff;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 8px 4px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group label {
+            font-family: var(--font-subtitle);
+            font-weight: 600;
+            font-size: var(--fs-small);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-value {
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+
+        /* Touch target minimum 48px size for sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 48px; /* Taktil area height explicitly built into standard container layout */
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        /* QUIZ SYSTEM */
+        .quiz-container {
+            width: 100%;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .quiz-option {
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-body);
+            font-weight: 500;
+            background-color: var(--surface-color);
+            border: 2px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: 52px; /* Touch target > 48px */
+            width: 100%;
+        }
+
+        .quiz-option:hover:not(:disabled) {
+            border-color: var(--accent-color);
+            background-color: var(--accent-light);
+        }
+
+        .quiz-option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-option.correct {
+            background-color: #d1fae5;
+            border-color: var(--success-color);
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .quiz-option.incorrect {
+            background-color: #fee2e2;
+            border-color: var(--error-color);
+            color: #991b1b;
+        }
+
+        .feedback {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: var(--fs-body);
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .feedback.correct {
+            background-color: #f0fdf4;
+            color: #166534;
+            border-left: 4px solid var(--success-color);
+        }
+
+        .feedback.incorrect {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border-left: 4px solid var(--error-color);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* DECORATIVE ELEMENTS & LISTS */
+        .accent-box-red {
+            border-top: 4px solid var(--error-color);
+            background: #fffdfd;
+        }
+
+        .accent-box-green {
+            border-top: 4px solid var(--success-color);
+            background: #fdfdfa;
+        }
+
+        ul {
+            padding-left: 24px;
+            margin-top: 8px;
+        }
+
+        li {
+            font-size: var(--fs-body);
+            line-height: 1.6;
+            margin-bottom: 10px;
+            color: #334155;
+        }
+
+        strong {
+            color: #0f172a;
+        }
+
+        .badge-objective {
+            align-self: center;
+            background-color: var(--accent-light);
+            color: var(--accent-color);
+            font-family: var(--font-subtitle);
+            font-size: var(--fs-small);
+            font-weight: 700;
+            padding: 6px 16px;
+            border-radius: 30px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- UI ELEMENTOS GLOBALES -->
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <div class="slide-counter" id="slideCounter">1 / 7</div>
+    
+    <div class="nav-hints">
+        Usa las flechas [←] [→], Barra Espaciadora o haz Swipe / Tap para avanzar.
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL DE DIAPOSITIVAS (SPA) -->
+    <div class="presentation-container" id="presentationContainer">
+
+        <!-- DIAPOSITIVA 1: INTRODUCCIÓN -->
+        <section class="slide active" id="slide-1">
+            <div class="slide-content">
+                <span class="badge-objective">Lección Interactiva</span>
+                <h1>El Principio de Pascal</h1>
+                <p class="subtitle">La fuerza oculta de los fluidos encerrados</p>
+                
+                <div class="card fragment" style="margin-top: 20px; text-align: center;">
+                    <p style="font-weight: 600; margin-bottom: 8px; font-family: var(--font-subtitle); color: var(--accent-color);">Objetivo de Aprendizaje</p>
+                    <p>Comprender cómo se transmite la presión en un fluido incompresible contenido en un recipiente, dominar el modelado matemático de sus ecuaciones y aplicar este conocimiento en el análisis de sistemas hidráulicos multiplicadores de fuerza.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 2: TEORÍA VISUAL -->
+        <section class="slide" id="slide-2">
+            <div class="slide-content">
+                <h2>El Enunciado de Pascal</h2>
+                <div class="grid-2col">
+                    <div>
+                        <p>Formulado por el físico y matemático francés <strong>Blaise Pascal</strong>, el principio establece de manera fundamental que:</p>
+                        <br>
+                        <p style="font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.6; font-style: italic; color: #0f172a; padding-left: 16px; border-left: 3px solid #64748b;">
+                            "La presión ejercida sobre un fluido incompresible y en equilibrio dentro de un recipiente de paredes indeformables se transmite con igual intensidad en todas las direcciones y en todos los puntos del fluido."
+                        </p>
+                    </div>
+                    
+                    <div class="card" style="display: flex; justify-content: center; align-items: center; padding: 12px;">
+                        <!-- SVG Inline Auto-escalable -->
+                        <svg viewBox="0 0 300 300" width="100%" height="100%" style="max-height: 280px;">
+                            <defs>
+                                <radialGradient id="fluidGrad" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.6"/>
+                                    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.3"/>
+                                </radialGradient>
+                            </defs>
+                            <!-- Esfera contenedora de fluido -->
+                            <circle cx="150" cy="150" r="80" fill="url(#fluidGrad)" stroke="#1e3a8a" stroke-width="3"/>
+                            
+                            <!-- Piston de entrada -->
+                            <rect x="135" y="20" width="30" height="50" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                            <path d="M125,20 L175,20" stroke="#475569" stroke-width="4"/>
+                            
+                            <!-- Vector fuerza de entrada -->
+                            <path d="M150,2 L150,35" stroke="#ef4444" stroke-width="3" marker-end="url(#arrow)"/>
+                            <text x="160" y="20" font-family="var(--font-subtitle)" font-size="14" font-weight="bold" fill="#ef4444">F</text>
+                            
+                            <!-- Conexión cuello de émbolo -->
+                            <rect x="135" y="68" width="30" height="10" fill="#3b82f6" fill-opacity="0.4" stroke="none" />
+                            <line x1="135" y1="70" x2="135" y2="78" stroke="#1e3a8a" stroke-width="3"/>
+                            <line x1="165" y1="70" x2="165" y2="78" stroke="#1e3a8a" stroke-width="3"/>
+
+                            <!-- Vectores de Presión Isótropa (Todas direcciones) -->
+                            <!-- Arriba Izq -->
+                            <path d="M100,100 L75,75" stroke="#2563eb" stroke-width="3.5" head-width="6"/>
+                            <polygon points="75,75 87,78 80,89" fill="#2563eb"/>
+                            <!-- Arriba Der -->
+                            <path d="M200,100 L225,75" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="225,75 220,89 213,78" fill="#2563eb"/>
+                            <!-- Izquierda -->
+                            <path d="M70,150 L40,150" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="40,150 52,144 52,156" fill="#2563eb"/>
+                            <!-- Derecha -->
+                            <path d="M230,150 L260,150" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="260,150 248,144 248,156" fill="#2563eb"/>
+                            <!-- Abajo Izq -->
+                            <path d="M100,200 L75,225" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="75,225 80,211 87,222" fill="#2563eb"/>
+                            <!-- Abajo Der -->
+                            <path d="M200,200 L225,225" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="225,225 213,222 220,211" fill="#2563eb"/>
+                            <!-- Abajo Centro -->
+                            <path d="M150,230 L150,260" stroke="#2563eb" stroke-width="3.5"/>
+                            <polygon points="150,260 144,248 156,248" fill="#2563eb"/>
+
+                            <!-- Etiquetas P idénticas -->
+                            <text x="50" y="135" font-family="Times New Roman" font-style="italic" font-weight="bold" font-size="16" fill="#1e3a8a">P</text>
+                            <text x="235" y="135" font-family="Times New Roman" font-style="italic" font-weight="bold" font-size="16" fill="#1e3a8a">P</text>
+                            <text x="142" y="215" font-family="Times New Roman" font-style="italic" font-weight="bold" font-size="16" fill="#1e3a8a">P</text>
+                            <text x="65" y="85" font-family="Times New Roman" font-style="italic" font-weight="bold" font-size="16" fill="#1e3a8a">P</text>
+                        </svg>
+                    </div>
+                </div>
+                <div class="fragment card">
+                    <p><strong>Clave Física:</strong> La propiedad definitoria aquí es la <strong>incompresibilidad</strong>. Al no poder contraerse las moléculas del líquido, la energía mecánica aplicada se distribuye íntegramente de manera espacial por todo el medio.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 3: FORMULACIÓN MATEMÁTICA -->
+        <section class="slide" id="slide-3">
+            <div class="slide-content">
+                <h2>La Ecuación Fundamental</h2>
+                <p>En un sistema cerrado compuesto por dos émbolos o pistones interconectados por un fluido, la presión en el Émbolo 1 (<span style="font-family:'Times New Roman'; font-style:italic; font-weight:bold;">P<span class="math-sub">1</span></span>) es estrictamente igual a la presión en el Émbolo 2 (<span style="font-family:'Times New Roman'; font-style:italic; font-weight:bold;">P<span class="math-sub">2</span></span>).</p>
+                
+                <div class="grid-2col" style="margin-top: 10px;">
+                    <div class="card fragment">
+                        <p style="text-align: center; font-weight: 600; font-family: var(--font-subtitle); margin-bottom: 8px;">Ecuación Básica (Fuerza y Área)</p>
+                        <div class="math-block">
+                            <div class="math-expr">
+                                <div class="math-fraction">
+                                    <span class="math-numerator">F<span class="math-sub">1</span></span>
+                                    <span class="math-denominator">A<span class="math-sub">1</span></span>
+                                </div>
+                                <span>=</span>
+                                <div class="math-fraction">
+                                    <span class="math-numerator">F<span class="math-sub">2</span></span>
+                                    <span class="math-denominator">A<span class="math-sub">2</span></span>
+                                </div>
+                            </div>
+                            <div class="math-legend">Donde F = Fuerza (N) y A = Área (m<span class="math-sup">2</span>)</div>
+                        </div>
+                    </div>
+
+                    <div class="card fragment">
+                        <p style="text-align: center; font-weight: 600; font-family: var(--font-subtitle); margin-bottom: 8px;">Ecuación para Radios Circulares</p>
+                        <div class="math-block">
+                            <div class="math-expr">
+                                <div class="math-fraction">
+                                    <span class="math-numerator">F<span class="math-sub">1</span></span>
+                                    <span class="math-denominator">r<span class="math-sub">1</span><span class="math-sup">2</span></span>
+                                </div>
+                                <span>=</span>
+                                <div class="math-fraction">
+                                    <span class="math-numerator">F<span class="math-sub">2</span></span>
+                                    <span class="math-denominator">r<span class="math-sub">2</span><span class="math-sup">2</span></span>
+                                </div>
+                            </div>
+                            <div class="math-legend">Deducción ya que Área de un círculo A = π·r<span class="math-sup">2</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fragment" style="background-color: var(--accent-light);">
+                    <p><strong>Explicación de Radios:</strong> Al sustituir <span style="font-family:'Times New Roman'; font-style:italic;">A = π·r²</span> en ambos miembros de la igualdad, las constantes pi (<span style="font-family:'Times New Roman'; font-style:italic;">π</span>) se cancelan algebraicamente. Esto demuestra que la fuerza se multiplica de forma <strong>cuadrática</strong> respecto a la variación de sus radios o diámetros.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 4: SIMULADOR 1 (PRENSA HIDRÁULICA RECTÁNGULARES / ÁREAS) -->
+        <section class="slide" id="slide-4">
+            <div class="slide-content">
+                <h2>Simulador 1: Multiplicación de Fuerzas (Áreas)</h2>
+                <p>Modifica la fuerza de entrada <span style="font-family:'Times New Roman'; font-style:italic; font-weight:bold;">F<span class="math-sub">1</span></span> o el tamaño del Área de salida <span style="font-family:'Times New Roman'; font-style:italic; font-weight:bold;">A<span class="math-sub">2</span></span> para analizar visualmente la transmisión de presiones idénticas.</p>
+                
+                <div class="grid-2col">
+                    <div class="simulator-container">
+                        <div class="canvas-wrapper">
+                            <canvas id="canvasAreas" height="240"></canvas>
+                        </div>
+                        <div class="controls-panel">
+                            <div class="control-group">
+                                <label for="sliderF1">Fuerza de Entrada (F<sub>1</sub>): <span id="valF1" class="control-value">50 N</span></label>
+                                <input type="range" id="sliderF1" min="10" max="200" value="50">
+                            </div>
+                            <div class="control-group">
+                                <label for="sliderA2">Área de Salida (A<sub>2</sub>): <span id="valA2" class="control-value">3.0x</span></label>
+                                <input type="range" id="sliderA2" min="1" max="5" step="0.5" value="3">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="height: 100%; display: flex; flex-direction: column; justify-content: center;">
+                        <p style="font-weight: 700; font-family: var(--font-subtitle); margin-bottom: 12px; color: var(--accent-color);">Lectura de Métricas Dinámicas:</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-subtitle);">
+                            <p>• Área de Entrada (A<sub>1</sub>): <strong style="color:#000;">1.0 m²</strong> (Fijo)</p>
+                            <p>• Presión del Sistema (P): <strong id="metricP1" style="color: #2563eb;">50.0 Pa</strong></p>
+                            <p>• Fuerza de Salida Resultante (F<sub>2</sub>): <strong id="metricF2" style="color: #10b981; font-size: 1.25rem;">150 N</strong></p>
+                        </div>
+                        <br>
+                        <p style="font-size: var(--fs-small); color: var(--text-muted);">Observa que las partículas del fluido transmiten los impactos mecánicos equitativamente. Al expandirse el área derecha, se acumula más fuerza colectiva.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 5: SIMULADOR 2 (ANÁLISIS DE RADIOS / EFECTO CUADRÁTICO) -->
+        <section class="slide" id="slide-5">
+            <div class="slide-content">
+                <h2>Simulador 2: El Efecto Exponencial de los Radios</h2>
+                <p>Compara cómo cambia la fuerza si duplicas o triplicas el <strong>radio</strong> del pistón. Al ser una relación al cuadrado, el incremento de la fuerza es formidable.</p>
+                
+                <div class="grid-2col">
+                    <div class="simulator-container">
+                        <div class="canvas-wrapper">
+                            <canvas id="canvasRadios" height="240"></canvas>
+                        </div>
+                        <div class="controls-panel">
+                            <div class="control-group">
+                                <label for="sliderR1">Radio Entrada (r<sub>1</sub>): <span id="valR1" class="control-value">2.0 cm</span></label>
+                                <input type="range" id="sliderR1" min="1" max="3" step="0.5" value="2">
+                            </div>
+                            <div class="control-group">
+                                <label for="sliderR2">Radio Salida (r<sub>2</sub>): <span id="valR2" class="control-value">4.0 cm</span></label>
+                                <input type="range" id="sliderR2" min="2" max="6" step="0.5" value="4">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="height: 100%; display: flex; flex-direction: column; justify-content: center;">
+                        <p style="font-weight: 700; font-family: var(--font-subtitle); margin-bottom: 12px; color: var(--accent-color);">Relación Geométrica Real:</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-subtitle);">
+                            <p>• Fuerza de Entrada (F<sub>1</sub>): <strong style="color:#000;">100 N</strong> (Fijo)</p>
+                            <p>• Proporción de Radios (r<sub>2</sub>/r<sub>1</sub>): <strong id="metricRatioR" style="color:#000;">2.00</strong></p>
+                            <p>• Proporción de Áreas (Factor R²): <strong id="metricFactorA" style="color: #2563eb;">4.00x</strong></p>
+                            <p>• Fuerza Obtenida (F<sub>2</sub>): <strong id="metricF2Radios" style="color: #10b981; font-size: 1.25rem;">400 N</strong></p>
+                        </div>
+                        <br>
+                        <p style="font-size: var(--fs-small); color: var(--text-muted);">Si el radio se duplica, el área útil se cuadruplica. ¡Por lo tanto, la fuerza se multiplica por cuatro!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 6: PRÁCTICA - QUIZ INTERACTIVO -->
+        <section class="slide" id="slide-6">
+            <div class="slide-content">
+                <h2>Evaluación de Concepto</h2>
+                <p>Pon a prueba tus fundamentos de hidrostática resolviendo el siguiente problema analítico.</p>
+                
+                <div class="quiz-container card">
+                    <p style="font-weight: 600; font-family: var(--font-subtitle); margin-bottom: 14px; color: #0f172a;">
+                        Pregunta: Si el radio del pistón grande de una prensa hidráulica es exactamente el triple (3x) del radio del pistón pequeño, ¿qué fuerza se ejercerá en el pistón grande al aplicar 20 N en el pequeño?
+                    </p>
+                    
+                    <div class="quiz-options">
+                        <button class="quiz-option" data-correct="false" onclick="checkAnswer(this, false)">A) 60 N (Se multiplica de forma lineal por 3)</button>
+                        <button class="quiz-option" data-correct="true" onclick="checkAnswer(this, true)">B) 180 N (Se multiplica por el cuadrado del factor: 3² = 9 veces)</button>
+                        <button class="quiz-option" data-correct="false" onclick="checkAnswer(this, false)">C) 20 N (La fuerza permanece inalterada en fluidos)</button>
+                        <button class="quiz-option" data-correct="false" onclick="checkAnswer(this, false)">D) 90 N (Aumenta proporcionalmente a la raíz cúbica)</button>
+                    </div>
+                    
+                    <div id="quizFeedback" class="feedback"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIAPOSITIVA 7: RESUMEN Y REGLAS DE ORO -->
+        <section class="slide" id="slide-7">
+            <div class="slide-content">
+                <h2>Resumen Técnico del Principio</h2>
+                <p>Consolidación pedagógica para diseño de ingeniería y resolución de problemas térmico-mecánicos.</p>
+                
+                <div class="grid-2col" style="margin-top: 10px;">
+                    <div class="card accent-box-red">
+                        <p style="font-family: var(--font-subtitle); font-weight: 700; color: var(--error-color); margin-bottom: 8px;">Errores Comunes a Evitar</p>
+                        <ul>
+                            <li><strong>Confundir Presión con Fuerza:</strong> La presión es idéntica en ambos pistones (<span style="font-family:'Times New Roman'; font-style:italic;">P₁ = P₂</span>), las fuerzas cambian drásticamente.</li>
+                            <li><strong>Aplicación en gases ordinarios:</strong> Los gases son altamente compresibles; el Principio de Pascal no se cumple a menos que estén licuados o completamente confinados sin variar volumen.</li>
+                            <li><strong>Olvidar elevar al cuadrado:</strong> Al operar con diámetros o radios, nunca operes de forma lineal.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card accent-box-green">
+                        <p style="font-family: var(--font-subtitle); font-weight: 700; color: var(--success-color); margin-bottom: 8px;">Regla de Oro de la Hidráulica</p>
+                        <p style="line-height: 1.6;">
+                            "Lo que se gana en multiplicación de fuerza mecánica se pierde estrictamente en carrera o distancia de desplazamiento."
+                        </p>
+                        <br>
+                        <p style="font-size: var(--fs-small); color: var(--text-muted);">
+                            Para que el pistón grande suba 1 cm, el pistón pequeño deberá bajar una distancia proporcionalmente mayor (Conservación de la energía y volumen incompresible fluidodinámico).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- CODE LOGIC (SPA NATIVE ARCHITECTURE) -->
+    <script>
+        // NAVIGATION VARIABLES
+        let currentSlide = 1;
+        const totalSlides = 7;
+        
+        // Touch State Tracking
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        // Dom Elements references
+        const container = document.getElementById('presentationContainer');
+        const progressBar = document.getElementById('progressBar');
+        const slideCounter = document.getElementById('slideCounter');
+
+        // INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            updatePresentation();
+            initCanvasAreas();
+            initCanvasRadios();
+            setupGlobalClickForFragments();
+            setupTouchGestures();
+        });
+
+        // CORE NAVIGATION FUNCTIONS
+        function changeSlide(direction) {
+            if (direction === 'next' && currentSlide < totalSlides) {
+                // Check if there are invisible fragments first
+                if (advanceFragment()) return;
+                currentSlide++;
+                updatePresentation();
+            } else if (direction === 'prev' && currentSlide > 1) {
+                currentSlide--;
+                updatePresentation();
+            } else if (direction === 'next' && currentSlide === totalSlides) {
+                advanceFragment(); // Handle final fragments on last slide
+            }
+        }
+
+        function updatePresentation() {
+            // Manage Slide visibility
+            for (let i = 1; i <= totalSlides; i++) {
+                const slide = document.getElementById(`slide-${i}`);
+                if (i === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            }
+
+            // Update UI Counters
+            slideCounter.innerText = `${currentSlide} / ${totalSlides}`;
+            const percentage = ((currentSlide - 1) / (totalSlides - 1)) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            // Trigger specific canvas redraws when becoming visible
+            if (currentSlide === 4) resizeCanvasAreas();
+            if (currentSlide === 5) resizeCanvasRadios();
+        }
+
+        // KEYBOARD EVENT LISTENERS
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                changeSlide('next');
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                changeSlide('prev');
+            }
+        });
+
+        // FRAGMENT SYSTEM LOGIC
+        function advanceFragment() {
+            const activeSlide = document.getElementById(`slide-${currentSlide}`);
+            const fragments = activeSlide.querySelectorAll('.fragment:not(.visible)');
+            if (fragments.length > 0) {
+                fragments[0].classList.add('visible');
+                return true; // Fragment consumed
+            }
+            return false; // No fragments left
+        }
+
+        // GLOBAL CLICK/TAP TO ADVANCE FRAGMENTS
+        function setupGlobalClickForFragments() {
+            window.addEventListener('click', (e) => {
+                // Ignore clicks on actionable items to guarantee optimal mobile experience
+                if (
+                    e.target.tagName === 'INPUT' || 
+                    e.target.tagName === 'BUTTON' || 
+                    e.target.tagName === 'CANVAS' ||
+                    e.target.closest('.controls-panel') ||
+                    e.target.classList.contains('quiz-option')
+                ) {
+                    return;
+                }
+                changeSlide('next');
+            });
+        }
+
+        // TOUCH SWIPE DETECTOR (MOBILE ORIENTED)
+        function setupTouchGestures() {
+            window.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            window.addEventListener('touchend', (e) => {
+                touchEndX = e.changedTouches[0].screenX;
+                handleSwipeGesture();
+            }, { passive: true });
+        }
+
+        function handleSwipeGesture() {
+            const deltaX = touchEndX - touchStartX;
+            const threshold = 60; // Minimum swipe distance pixels
+            
+            if (deltaX < -threshold) {
+                // Swiped Left -> Go Next
+                changeSlide('next');
+            } else if (deltaX > threshold) {
+                // Swiped Right -> Go Prev
+                changeSlide('prev');
+            }
+        }
+
+        // ==========================================
+        // SIMULATOR 1: CANVAS AREAS CODE LOGIC
+        // ==========================================
+        let canvasA, ctxA;
+        const sliderF1 = document.getElementById('sliderF1');
+        const sliderA2 = document.getElementById('sliderA2');
+        
+        function initCanvasAreas() {
+            canvasA = document.getElementById('canvasAreas');
+            ctxA = canvasA.getContext('2d');
+            
+            // Event registers
+            sliderF1.addEventListener('input', () => {
+                document.getElementById('valF1').innerText = `${sliderF1.value} N`;
+                renderCanvasAreas();
+            });
+            sliderA2.addEventListener('input', () => {
+                document.getElementById('valA2').innerText = `${parseFloat(sliderA2.value).toFixed(1)}x`;
+                renderCanvasAreas();
+            });
+
+            window.addEventListener('resize', resizeCanvasAreas);
+        }
+
+        function resizeCanvasAreas() {
+            if (!canvasA) return;
+            const rect = canvasA.parentElement.getBoundingClientRect();
+            canvasA.width = rect.width * window.devicePixelRatio;
+            canvasA.height = 240 * window.devicePixelRatio;
+            ctxA.scale(window.devicePixelRatio, window.devicePixelRatio);
+            renderCanvasAreas();
+        }
+
+        function renderCanvasAreas() {
+            if (!ctxA) return;
+            const w = canvasA.width / window.devicePixelRatio;
+            const h = canvasA.height / window.devicePixelRatio;
+            
+            // Clean
+            ctxA.clearRect(0, 0, w, h);
+            
+            // Logic Computations
+            const F1 = parseFloat(sliderF1.value);
+            const A2Factor = parseFloat(sliderA2.value);
+            const A1 = 1.0; 
+            const Pressure = F1 / A1;
+            const F2 = Pressure * A2Factor;
+
+            // Update real-time textual metrics
+            document.getElementById('metricP1').innerText = `${Pressure.toFixed(1)} Pa`;
+            document.getElementById('metricF2').innerText = `${Math.round(F2)} N`;
+
+            // Layout design metrics
+            const baseX = h - 50;
+            const pistonWidth1 = 50;
+            const pistonWidth2 = 50 * A2Factor;
+            
+            const leftX = w * 0.25 - pistonWidth1/2;
+            const rightX = w * 0.75 - pistonWidth2/2;
+            
+            // DRAW LIQUID GEOMETRY
+            ctxA.fillStyle = 'rgba(59, 130, 246, 0.25)';
+            ctxA.strokeStyle = '#1e3a8a';
+            ctxA.lineWidth = 3;
+            
+            ctxA.beginPath();
+            // Left tube inner
+            ctxA.moveTo(leftX, 60);
+            ctxA.lineTo(leftX, baseX);
+            // Connecting floor
+            ctxA.lineTo(rightX, baseX);
+            // Right tube inner
+            ctxA.lineTo(rightX, 60);
+            ctxA.lineTo(rightX + pistonWidth2, 60);
+            ctxA.lineTo(rightX + pistonWidth2, baseX + 25);
+            ctxA.lineTo(leftX - 25, baseX + 25); // Outer frame down
+            
+            // Clean and render clear channel
+            ctxA.beginPath();
+            ctxA.moveTo(leftX, 60);
+            ctxA.lineTo(leftX, baseX);
+            ctxA.lineTo(rightX, baseX);
+            ctxA.lineTo(rightX, 60);
+            ctxA.lineTo(rightX + pistonWidth2, 60);
+            ctxA.lineTo(rightX + pistonWidth2, baseX + 15);
+            ctxA.lineTo(leftX + pistonWidth1, baseX + 15);
+            ctxA.lineTo(leftX + pistonWidth1, 60);
+            ctxA.closePath();
+            ctxA.fill();
+            ctxA.stroke();
+
+            // PISTON 1 (Entrada)
+            ctxA.fillStyle = '#94a3b8';
+            ctxA.fillRect(leftX + 2, 80, pistonWidth1 - 4, 15);
+            
+            // PISTON 2 (Salida)
+            ctxA.fillStyle = '#475569';
+            ctxA.fillRect(rightX + 2, 80, pistonWidth2 - 4, 15);
+
+            // FORCE VECTOR ARROWS
+            // F1 Arrow (Red)
+            const arrowLength1 = 25 + (F1 / 200) * 40;
+            drawArrow(ctxA, leftX + pistonWidth1/2, 80 - arrowLength1, leftX + pistonWidth1/2, 75, '#ef4444', 4);
+            ctxA.fillStyle = '#ef4444';
+            ctxA.font = 'bold 12px Plus Jakarta Sans';
+            ctxA.fillText(`F₁: ${F1}N`, leftX + pistonWidth1/2 - 20, 80 - arrowLength1 - 6);
+
+            // F2 Arrow (Green)
+            const arrowLength2 = 25 + (F2 / 1000) * 50;
+            drawArrow(ctxA, rightX + pistonWidth2/2, 80, rightX + pistonWidth2/2, 80 - arrowLength2, '#10b981', 5);
+            ctxA.fillStyle = '#10b981';
+            ctxA.font = 'bold 13px Plus Jakarta Sans';
+            ctxA.fillText(`F₂: ${Math.round(F2)}N`, rightX + pistonWidth2/2 - 25, 75 - arrowLength2);
+        }
+
+        // ==========================================
+        // SIMULATOR 2: CANVAS RADIOS CODE LOGIC
+        // ==========================================
+        let canvasR, ctxR;
+        const sliderR1 = document.getElementById('sliderR1');
+        const sliderR2 = document.getElementById('sliderR2');
+
+        function initCanvasRadios() {
+            canvasR = document.getElementById('canvasRadios');
+            ctxR = canvasR.getContext('2d');
+
+            sliderR1.addEventListener('input', () => {
+                document.getElementById('valR1').innerText = `${parseFloat(sliderR1.value).toFixed(1)} cm`;
+                renderCanvasRadios();
+            });
+            sliderR2.addEventListener('input', () => {
+                document.getElementById('valR2').innerText = `${parseFloat(sliderR2.value).toFixed(1)} cm`;
+                renderCanvasRadios();
+            });
+
+            window.addEventListener('resize', resizeCanvasRadios);
+        }
+
+        function resizeCanvasRadios() {
+            if (!canvasR) return;
+            const rect = canvasR.parentElement.getBoundingClientRect();
+            canvasR.width = rect.width * window.devicePixelRatio;
+            canvasR.height = 240 * window.devicePixelRatio;
+            ctxR.scale(window.devicePixelRatio, window.devicePixelRatio);
+            renderCanvasRadios();
+        }
+
+        function renderCanvasRadios() {
+            if (!ctxR) return;
+            const w = canvasR.width / window.devicePixelRatio;
+            const h = canvasR.height / window.devicePixelRatio;
+
+            ctxR.clearRect(0, 0, w, h);
+
+            // Mathematical modeling
+            const F1 = 100.0; // Fixed input force
+            const r1 = parseFloat(sliderR1.value);
+            const r2 = parseFloat(sliderR2.value);
+            
+            const ratioR = r2 / r1;
+            const factorA = ratioR * ratioR;
+            const F2 = F1 * factorA;
+
+            // Updates metrics layout
+            document.getElementById('metricRatioR').innerText = ratioR.toFixed(2);
+            document.getElementById('metricFactorA').innerText = `${factorA.toFixed(2)}x`;
+            document.getElementById('metricF2Radios').innerText = `${Math.round(F2)} N`;
+
+            // Draw circular visual abstraction 
+            const centerY = h / 2 + 10;
+            const x1 = w * 0.3;
+            const x2 = w * 0.7;
+            
+            // Map radius sizing to screen dimensions pixel scale
+            const visualRadius1 = r1 * 18;
+            const visualRadius2 = r2 * 18;
+
+            // Draw Embolo Left (Cylinder representation overhead view/angle)
+            ctxR.fillStyle = 'rgba(37, 99, 235, 0.15)';
+            ctxR.strokeStyle = '#2563eb';
+            ctxR.lineWidth = 2;
+            ctxR.beginPath();
+            ctxR.arc(x1, centerY, visualRadius1, 0, Math.PI * 2);
+            ctxR.fill();
+            ctxR.stroke();
+            
+            // Inner core indicator line
+            ctxR.strokeStyle = '#2563eb';
+            ctxR.beginPath();
+            ctxR.moveTo(x1, centerY);
+            ctxR.lineTo(x1 + visualRadius1, centerY);
+            ctxR.stroke();
+            ctxR.fillStyle = '#1e293b';
+            ctxR.font = '11px sans-serif';
+            ctxR.fillText(`r₁=${r1}`, x1 + 4, centerY - 4);
+
+            // Draw Embolo Right
+            ctxR.fillStyle = 'rgba(16, 185, 129, 0.15)';
+            ctxR.strokeStyle = '#10b981';
+            ctxR.lineWidth = 2;
+            ctxR.beginPath();
+            ctxR.arc(x2, centerY, visualRadius2, 0, Math.PI * 2);
+            ctxR.fill();
+            ctxR.stroke();
+            
+            // Radio vector right
+            ctxR.strokeStyle = '#10b981';
+            ctxR.beginPath();
+            ctxR.moveTo(x2, centerY);
+            ctxR.lineTo(x2 + visualRadius2, centerY);
+            ctxR.stroke();
+            ctxR.fillStyle = '#1e293b';
+            ctxR.font = '11px sans-serif';
+            ctxR.fillText(`r₂=${r2}`, x2 + 4, centerY - 4);
+
+            // Central Fluid Link Bridge representation
+            ctxR.strokeStyle = 'rgba(59, 130, 246, 0.4)';
+            ctxR.lineWidth = 8;
+            ctxR.beginPath();
+            ctxR.moveTo(x1 + visualRadius1, centerY);
+            ctxR.lineTo(x2 - visualRadius2, centerY);
+            ctxR.stroke();
+        }
+
+        // HELPER ARROW DRAWING UTILITY
+        function drawArrow(ctx, fromx, fromy, tox, toy, color, thickness) {
+            const headlen = 10; // length of head in pixels
+            const dx = tox - fromx;
+            const dy = toy - fromy;
+            const angle = Math.atan2(dy, dx);
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = thickness;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(fromx, fromy);
+            ctx.lineTo(tox, toy);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        // ==========================================
+        // QUIZ VALIDATION
+        // ==========================================
+        function checkAnswer(button, isCorrect) {
+            const options = document.querySelectorAll('.quiz-option');
+            const feedback = document.getElementById('quizFeedback');
+            
+            // Disable all options
+            options.forEach(opt => {
+                opt.disabled = true;
+                if (opt.getAttribute('data-correct') === 'true') {
+                    opt.classList.add('correct');
+                }
+            });
+
+            if (isCorrect) {
+                button.classList.add('correct');
+                feedback.className = "feedback correct";
+                feedback.innerHTML = "<strong>¡Correcto de manera impecable!</strong> Como la ecuación demuestra que la fuerza es proporcional al cuadrado del radio, si el radio se triplica, el área crece por un factor de 3² = 9. Entonces, Fuerza final = 20 N × 9 = 180 N.";
+            } else {
+                button.classList.add('incorrect');
+                feedback.className = "feedback incorrect";
+                feedback.innerHTML = "<strong>Incorrecto.</strong> Recuerda que la relación geométrica entre los radios de la prensa hidráulica no es lineal sino <strong>cuadrática</strong>. Al elevar el factor multiplicador 3 al cuadrado obtienes 9 veces el rendimiento de la fuerza inicial.";
+            }
+            feedback.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
